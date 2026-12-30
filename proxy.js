@@ -12,7 +12,9 @@ export function proxy(request) {
   const denied = requireReviewAccess(request);
   if (denied) {
     if (path.startsWith('/api/') || !['GET', 'HEAD'].includes(request.method)) return denied;
-    return new Response(null, { status: 303, headers: { Location: '/login', 'Cache-Control': 'private, no-store' } });
+    return NextResponse.redirect(new URL('/login', request.url), {
+      status: 303, headers: { 'Cache-Control': 'private, no-store' }
+    });
   }
   const rewrite = path === '/api/reference-scan';
   if (rewrite) url.pathname = '/api/reference-scan-lens';

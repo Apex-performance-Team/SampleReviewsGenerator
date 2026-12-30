@@ -13,8 +13,8 @@ const headers = {
   'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 };
 
-function redirect(path, cookie) {
-  const out = new Headers({ ...headers, Location: path });
+function redirect(req, path, cookie) {
+  const out = new Headers({ ...headers, Location: new URL(path, req.url).href });
   if (cookie) out.append('Set-Cookie', cookie);
   if (path === '/login') {
     out.append('Set-Cookie', 'synthetic_review_credit_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0');
@@ -60,7 +60,7 @@ ${message ? '<div role="alert">' + message + '</div>' : ''}
 }
 
 export function GET(req) {
-  return signedIn(req.headers) ? redirect('/studio') : page();
+  return signedIn(req.headers) ? redirect(req, '/studio') : page();
 }
 
 export async function POST(req) {
@@ -70,7 +70,7 @@ export async function POST(req) {
     return page('Use the sign-in form to continue.', 400);
   }
   const fields = new URLSearchParams(await req.text());
-  if (fields.get('action') === 'logout') return redirect('/login', sessionCookie(true));
+  if (fields.get('action') === 'logout') return redirect(req, '/login', sessionCookie(true));
 
   const limited = publicRunRateLimit(req, { label: 'review-login', limit: 10, windowMs: 10 * 60 * 1000 });
   if (limited) return page('Too many attempts. Wait a few minutes and try again.', 429,
@@ -79,5 +79,5 @@ export async function POST(req) {
   if (!await credentialsMatch(fields.get('username'), fields.get('password'))) {
     return page('Incorrect username or password. Try again.', 401);
   }
-  return redirect('/studio', sessionCookie());
+  return redirect(req, '/studio', sessionCookie());
 }
