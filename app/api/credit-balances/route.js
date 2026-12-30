@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 
 import{createHash,createHmac,timingSafeEqual}from'node:crypto';
@@ -66,6 +67,8 @@ async function balances(req){
 }
 
 export async function GET(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   const secret=accessSecret();
   if(secret.length<16)return json({ok:false,locked:true,configured:false,error:'Credit monitor access is not configured.'},503);
   if(!isAuthorized(req,secret))return json({ok:false,locked:true,configured:true},401);
@@ -73,6 +76,8 @@ export async function GET(req){
 }
 
 export async function POST(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   const secret=accessSecret();
   if(secret.length<16)return json({ok:false,locked:true,configured:false,error:'Credit monitor access is not configured.'},503);
   let body={};try{body=await req.json()}catch{}
@@ -81,6 +86,8 @@ export async function POST(req){
   return json(await balances(req),200,{'set-cookie':cookie});
 }
 
-export async function DELETE(){
+export async function DELETE(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   return json({ok:true,locked:true},200,{'set-cookie':`${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`});
 }

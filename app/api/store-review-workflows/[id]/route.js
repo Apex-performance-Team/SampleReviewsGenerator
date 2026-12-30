@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 
 import{getRun as getWorkflowRun}from'workflow/api';
@@ -6,6 +7,8 @@ import{catalogStatus}from'../../../../lib/store-review-catalog.mjs';
 import{publicRunRateLimit}from'../../../../lib/public-run-rate-limit.mjs';
 
 export async function GET(req,{params}){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   try{
     const{id}=await params,catalog=await getRun(id);if(!catalog.input_json?.catalogRun)throw Error('Catalog workflow not found.');
     const childRunIds=catalog.input_json?.childRunIds||catalog.result_json?.childRunIds||[],children=await getRuns(childRunIds,{summaryOnly:true}),workflowRunId=catalog.result_json?.workflowRunId;
@@ -15,6 +18,8 @@ export async function GET(req,{params}){
   }catch(error){return Response.json({error:error.message||'Could not read catalog workflow.'},{status:/not found/i.test(error.message)?404:500,headers:{'cache-control':'no-store'}})}
 }
 export async function DELETE(req,{params}){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   const limited=publicRunRateLimit(req,{label:'store-review-workflow-cancel',limit:60,windowMs:15*60*1000});if(limited)return limited;
   try{
     const{id}=await params,catalog=await getRun(id);if(!catalog.input_json?.catalogRun)throw Error('Catalog workflow not found.');

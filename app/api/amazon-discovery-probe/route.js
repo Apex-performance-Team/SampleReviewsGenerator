@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=240;
 export const dynamic='force-dynamic';
@@ -6,6 +7,8 @@ import{discoverHighVolumeAmazon}from'../../../lib/amazon-high-volume-discovery';
 const PDP='https://instabeamtv.com/products/premium-antenna-1';
 
 export async function GET(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   try{
     const scanMod=await import('../reference-scan/route.js');
     const scanReq=new Request(new URL('/api/reference-scan',req.url),{method:'POST',headers:req.headers,body:JSON.stringify({productUrl:PDP,productTitle:'InstaBeam OmniReach Extended Range TV Antenna',productDescription:'Indoor and outdoor HDTV antenna for receiving over-the-air television channels with simple installation and extended reception range.',existingReviewCount:0,targetReferenceCount:250,originalReviewCount:0})});

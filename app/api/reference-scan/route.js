@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=300;
 
@@ -63,6 +64,8 @@ function emptyScanDiagnostic(rs,transport,preflight){
 function logEmptyScan(diagnosticId,productUrl,d){console.warn('[reference-scan-empty]',JSON.stringify({diagnosticId,productHost:host(productUrl),budget:d?.budget?.id||null,provider:d?.provider||null,lens:{requests:d?.lens?.requests,succeeded:d?.lens?.succeeded,failed:d?.lens?.failed,rawResults:d?.lens?.rawResults,uniqueCandidates:d?.lens?.uniqueCandidates,acceptedCandidates:d?.lens?.acceptedCandidates},verification:{candidates:d?.verification?.candidates,accepted:d?.verification?.accepted,rejected:d?.verification?.rejected,rejectedCandidates:(d?.verification?.rejectedCandidates||[]).slice(0,6)},amazonFallback:{status:d?.amazonFallback?.status,queryMode:d?.amazonFallback?.queryMode,verificationError:d?.amazonFallback?.verificationError,shortlist:(d?.amazonFallback?.shortlist||[]).slice(0,6),candidateEvaluations:(d?.amazonFallback?.candidateEvaluations||[]).slice(0,6)}}))}
 
 export async function POST(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   let body;try{body=await req.json()}catch{return Response.json({error:'Invalid JSON body.'},{status:400})}
   const diagnosticId=`ref-${crypto.randomUUID()}`;
   const originalProductUrl=String(body?.productUrl||'').trim();if(!originalProductUrl)return Response.json({error:'Product URL is required.'},{status:400});

@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=180;
 import{gateway,MODEL}from'../../../lib/gateway';
@@ -87,6 +88,8 @@ function applyRepairs(reviews,ai,requestedIds=null){
   return{reviews:reviews.map(review=>replacements.get(review.id)||review),repairCount:replacements.size,repairedIds:[...replacements.keys()]};
 }
 export async function POST(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   try{
     const input=await req.json(),mode=input.mode==='assess'?'assess':'repair',productTitle=String(input.productTitle||'').replace(/\s+/g,' ').trim().slice(0,240),productDescription=String(input.productDescription||'').trim().slice(0,9000),reviews=(Array.isArray(input.reviews)?input.reviews:[]).map(cleanReview).filter(review=>review.id&&review.body.length>=10);
     if(!productTitle||!productDescription)throw Error('Product title and product context are required.');

@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=60;
 
@@ -15,7 +16,10 @@ function scripts(h){const out=[];for(const m of String(h||'').matchAll(/<script[
 function walk(x,f,seen=new Set()){if(!x||typeof x!=='object'||seen.has(x))return;seen.add(x);f(x);for(const v of Array.isArray(x)?x:Object.values(x))walk(v,f,seen)}
 function productImages(h,base){const found=[],add=x=>{if(Array.isArray(x))return x.forEach(add);if(x&&typeof x==='object')return add(x.url||x.contentUrl);const u=pub(x,base);if(!u||/(logo|icon|favicon|sprite|payment|badge)/i.test(u.href)||found.includes(u.href))return;found.push(u.href)};for(const m of String(h).matchAll(/<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)/gi))add(m[1]);for(const j of scripts(h))walk(j,o=>{const t=o?.['@type'];if(t==='Product'||Array.isArray(t)&&t.includes('Product'))add(o.image)});for(const m of String(h).matchAll(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)/gi))add(m[1]);for(const m of String(h).matchAll(/<img[^>]+(?:data-src|src)=["']([^"']+)/gi))add(m[1]);return found.slice(0,3)}
 
-export async function GET(req){try{
+export async function GET(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
+try{
   const q=new URL(req.url).searchParams,source=q.get('u')||'',s=q.get('s')||'';
   if(!sec())throw Error('staging_not_configured');if(!valid(s,sig(source)))throw Error('invalid_signature');const u=pub(source);if(!u)throw Error('invalid_product_url');
   const r=await fetch(u,{headers:{'user-agent':UA,'accept':'text/html,application/xhtml+xml'},redirect:'follow',signal:AbortSignal.timeout(20000)}),h=await r.text();if(!r.ok)throw Error(`pdp_http_${r.status}`);

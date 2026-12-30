@@ -1,9 +1,12 @@
+import { requireReviewAccess } from '../../../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 import{getRun,getRuns}from'../../../../../lib/review-run-store.mjs';
 import{buildCatalogResult}from'../../../../../lib/store-review-catalog.mjs';
 import{resultPage}from'../../../../../lib/review-result-pages.mjs';
 
 export async function GET(req,{params}){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   try{
     const{id}=await params,catalog=await getRun(id);if(!catalog.input_json?.catalogRun)throw Error('Catalog workflow not found.');
     if(!['completed','failed','canceled'].includes(catalog.status))return Response.json({error:'Catalog workflow is still running.'},{status:409,headers:{'cache-control':'no-store'}});

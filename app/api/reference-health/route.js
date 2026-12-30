@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 import{hasAIProvider}from'../../../lib/gateway';
 import{getBrightDataBalance,classifyBrightDataFailure,cleanBright}from'../../../lib/bright-data-status';
@@ -42,6 +43,8 @@ async function brightDataHealth(key){
 }
 
 export async function GET(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   const key=process.env.BRIGHT_DATA_API_KEY||'',brightData=await brightDataHealth(key),verifierConfigured=hasAIProvider(req);
   const credentialsConfigured=brightData.configured&&verifierConfigured,primaryOperational=brightData.healthy===true&&verifierConfigured;
   // Reference discovery now has credential-free/public search plus deterministic image verification fallbacks.

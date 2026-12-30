@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=300;
 export const dynamic='force-dynamic';
@@ -17,7 +18,9 @@ function tokenFrom(req){
   return clean(req.headers.get('x-amazon-probe-token'));
 }
 
-export async function GET(){
+export async function GET(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   return Response.json({
     ok:true,
     live:false,
@@ -28,6 +31,8 @@ export async function GET(){
 }
 
 export async function POST(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   const expected=clean(process.env.AMAZON_PROBE_TOKEN);
   if(!expected)return Response.json({ok:false,error:'Live Amazon probe is disabled.'},{status:503,headers:{'cache-control':'no-store'}});
   if(tokenFrom(req)!==expected)return Response.json({ok:false,error:'Unauthorized.'},{status:401,headers:{'cache-control':'no-store'}});

@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=240;
 export const dynamic='force-dynamic';
@@ -8,7 +9,9 @@ const QUERIES=[
   'outdoor tv antenna 360 omni directional reception 100 miles',
   'omnidirectional outdoor HDTV antenna amplified VHF UHF 4K'
 ];
-export async function GET(){
+export async function GET(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   const started=Date.now();
   const settled=await Promise.all(QUERIES.map(async q=>{try{return await searchAmazonProducts(q,{pages:2})}catch(e){return{ok:false,keyword:q,error:e?.message||String(e),results:[]}}}));
   const map=new Map();

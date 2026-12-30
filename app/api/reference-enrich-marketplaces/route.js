@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=1800;
 
@@ -50,6 +51,8 @@ function selectPlan(rs,existingCount,marketplaceLimit=MAX_MARKETPLACE_PULLS){con
 function toReference(src,r,provider){const sourceUrl=src.directSourceUrl||src.sourceUrl||'',asin=clean(src.asin||amazonAsinV2(sourceUrl)||'').toUpperCase(),bodyText=clean(r.body);return{referenceId:`REF-${hash(`${sourceUrl}|${r.reviewId||''}|${bodyText}`).slice(0,8)}`,platform:host(sourceUrl)||src.platform||'',provider:provider||src.provider||'marketplace',sourceUrl,sourceAsin:asin,sourceListingTitle:clean(src.title||''),sourceReviewProductTitle:clean(r.sourceProductTitle||'').slice(0,300),sourceVariantTitle:clean(r.sourceVariantTitle||'').slice(0,240),sourceRating:r.rating??null,sourceTitle:clean(r.title).slice(0,220),sourceBody:bodyText,sourceReviewId:r.reviewId||'',sourceVerifiedPurchase:Boolean(r.verifiedPurchase),sourceReviewDate:r.reviewDate||null,sourceAuthorName:clean(r.authorName).slice(0,160),wordCount:bodyText.split(/\s+/).filter(Boolean).length,sentenceCount:sent(bodyText)}}
 
 export async function POST(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   let body;try{body=await req.json()}catch{return Response.json({error:'Invalid JSON body.'},{status:400})}
   let rs=body?.referenceSet;if(!rs||!Array.isArray(rs.references))return Response.json({error:'referenceSet is required.'},{status:400});
   const existingExportInput=Array.isArray(rs.pulledReferences)?rs.pulledReferences:rs.references,existingExportFilter=filterReferencesByProductTitle(rs.productTitle,existingExportInput),existingGenerationFilter=filterReferencesByProductTitle(rs.productTitle,rs.references);rs={...rs,references:existingGenerationFilter.accepted,pulledReferences:existingExportFilter.accepted,sourceCounts:recountSourceCounts(rs.sourceCounts,existingExportFilter.accepted),titleCompatibilityFilter:refreshTitleFilterDiagnostics(rs.productTitle,rs.titleCompatibilityFilter,existingExportFilter.diagnostics)};

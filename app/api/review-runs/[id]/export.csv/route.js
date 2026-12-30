@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../../../lib/review-auth.mjs';
 import{streamText}from'../../../../../lib/review-result-pages.mjs';
 export const runtime='nodejs';
 import{csvForRun}from'../../../../../lib/review-run-engine.mjs';
@@ -5,6 +6,8 @@ import{getRun}from'../../../../../lib/review-run-store.mjs';
 
 function slug(value){return String(value||'product').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)||'product'}
 export async function GET(req,{params}){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   try{
     const{id}=await params,run=await getRun(id);
     if(run.status!=='completed')return new Response('Run is not completed yet.',{status:409,headers:{'cache-control':'no-store'}});

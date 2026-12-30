@@ -1,6 +1,9 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 
-export async function GET(){
+export async function GET(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   return Response.json({
     source:'github-auto',
     repository:'Apex-performance-Team/SampleReviewsGenerator',

@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=180;
 
@@ -71,6 +72,8 @@ function finalizeReview(item,modelRow,index){
 }
 
 export async function POST(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   try{
     const input=await req.json(),productTitle=clean(input?.productTitle,240),productDescription=clean(input?.productDescription,9000),allReferences=safeReferences(input?.references),offset=Math.max(0,Math.floor(Number(input?.offset)||0)),batchSize=Math.min(10,Math.max(1,Math.floor(Number(input?.batchSize)||10))),references=allReferences.slice(offset,offset+batchSize);
     if(!productTitle||!productDescription)throw Error('Product title and PDP facts are required.');

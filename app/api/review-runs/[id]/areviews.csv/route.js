@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../../../lib/review-auth.mjs';
 import{streamText}from'../../../../../lib/review-result-pages.mjs';
 export const runtime = "nodejs";
 
@@ -14,7 +15,9 @@ function slug(value) {
   );
 }
 
-export async function GET(req, { params }) {
+export async function GET(req, { params }){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   try {
     const { id } = await params;
     const run = await getRun(id);

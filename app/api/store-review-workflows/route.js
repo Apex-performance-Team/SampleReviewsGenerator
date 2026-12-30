@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 import{reviewCountLimit}from'../../../lib/review-limits.mjs';
 export const runtime='nodejs';
 export const maxDuration=180;
@@ -30,6 +31,8 @@ function productInput(product,body){
 }
 
 export async function GET(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   try{
     const limit=Math.max(1,Math.min(30,Number(new URL(req.url).searchParams.get('limit'))||20)),[active,recent]=await Promise.all([listCatalogRuns(50,{statuses:['queued','running']}),listCatalogRuns(limit)]),catalogs=[...active,...recent.filter(catalog=>!active.some(item=>item.id===catalog.id))],childIds=[...new Set(catalogs.flatMap(catalog=>catalog.input_json?.childRunIds||catalog.result_json?.childRunIds||[]))],childBatches=[];
     for(let offset=0;offset<childIds.length;offset+=100)childBatches.push(childIds.slice(offset,offset+100));
@@ -40,6 +43,8 @@ export async function GET(req){
 }
 
 export async function POST(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   const limited=publicRunRateLimit(req,{label:'store-review-workflow-start',limit:20,windowMs:15*60*1000});if(limited)return limited;
   try{
     if(runStoreMode()!=='supabase')throw Error('Supabase durable storage is required before a server workflow can start.');

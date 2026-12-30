@@ -428,6 +428,10 @@ export default function RunsPage() {
             </span>
           </div>
           <div className="actions">
+            <form action="/login" method="post" style={{ margin: 0 }}>
+              <input type="hidden" name="action" value="logout" />
+              <button className="ghost" type="submit">Sign out</button>
+            </form>
             <a className="ghost" style={linkButton} href="/studio">
               Studio
             </a>

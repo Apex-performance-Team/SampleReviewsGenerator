@@ -1,6 +1,9 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 
-export async function GET(){
+export async function GET(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   return Response.json({
     configured:Boolean(process.env.BRIGHT_DATA_API_KEY),
     provider:'bright_data_google_lens',

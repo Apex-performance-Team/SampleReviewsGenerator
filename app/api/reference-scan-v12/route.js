@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=300;
 
@@ -24,6 +25,8 @@ async function amazonFallback(req,body,rs,baseError,baseDiagnostics=null){
 }
 
 export async function POST(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   let body;try{body=await req.json()}catch{return Response.json({error:'Invalid JSON body.'},{status:400})}
   if(body?._lensUnavailableReason)return amazonFallback(req,body,null,String(body._lensUnavailableReason));
   const forwarded=new Request(req.url,{method:'POST',headers:cloneHeaders(req.headers),body:JSON.stringify(body)});

@@ -983,18 +983,24 @@ export default function StudioPage() {
           <span />
           {healthLabel}
         </div>
-        <button
-          type="button"
-          className="ghost"
-          onClick={() => {
-            healthCheck();
-            refreshStore().catch((e) => setErr(e.message));
-            setQueueLoading(true);
-            refreshCatalogRuns().catch(() => {});
-          }}
-        >
-          Recheck
-        </button>
+        <div style={{display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap"}}>
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => {
+              healthCheck();
+              refreshStore().catch((e) => setErr(e.message));
+              setQueueLoading(true);
+              refreshCatalogRuns().catch(() => {});
+            }}
+          >
+            Recheck
+          </button>
+          <form action="/login" method="post" style={{ margin: 0 }}>
+            <input type="hidden" name="action" value="logout" />
+            <button className="ghost" type="submit">Sign out</button>
+          </form>
+        </div>
       </header>
 
       <section className="studioLayout">

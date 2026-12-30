@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=180;
 import{gatewayToken}from'../../../lib/gateway';
@@ -71,6 +72,8 @@ function sourceCounts(pages){return sortBestReviewSources(pages.map(p=>({platfor
 function candidateDiagnostic(c){const ai=Number(c?.aiConfidence),score=Number(c?.score),match=Number(c?.matchScore),rank=Number(c?.rank),local=c?.localSimilarity||{};return{platform:host(c?.u),url:c?.u||null,asin:c?.asin||amazonAsin(c?.u)||null,title:text(c?.title).slice(0,180),merchant:text(c?.merchant).slice(0,120),lensTabs:Array.isArray(c?.tabs)?c.tabs.slice(0,3):[],lensRank:Number.isFinite(rank)&&rank<999?rank:null,lensScore:Number.isFinite(score)?Number(score.toFixed(3)):null,imageHits:Number(c?.imageHits)||0,candidateImageAvailable:Boolean(c?.image),localVisualScore:Number.isFinite(Number(local.score))?Number(Number(local.score).toFixed(3)):null,localDifferenceHash:Number.isFinite(Number(local.differenceHash))?Number(Number(local.differenceHash).toFixed(3)):null,localSilhouetteIou:Number.isFinite(Number(local.silhouetteIou))?Number(Number(local.silhouetteIou).toFixed(3)):null,lexicalOverlap:c?.localAssessment?.lexicalOverlap??null,aiConfidence:Number.isFinite(ai)?Number(ai.toFixed(3)):null,matchScore:Number.isFinite(match)?Number(match.toFixed(3)):null,accepted:Boolean(c?.accepted),verificationMethod:c?.method||null,verificationReason:text(c?.aiReason).slice(0,260)||null}}
 
 export async function POST(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   const started=Date.now();
   let stage='configuration';
   try{

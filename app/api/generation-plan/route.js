@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=180;
 import{gateway,MODEL}from'../../../lib/gateway';
@@ -46,6 +47,8 @@ Return {"themes":[{"focus":"consumer concern","scenarioVariants":["scenario 1","
 }
 
 export async function POST(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   try{
     const input=await req.json();
     if(input.planningMode==='theme_batch')return planThemeBatch(req,input);

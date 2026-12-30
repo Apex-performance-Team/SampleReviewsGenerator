@@ -1,3 +1,4 @@
+import { requireReviewAccess, workerPost } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=300;
 export const dynamic='force-dynamic';
@@ -5,9 +6,11 @@ export const dynamic='force-dynamic';
 const PDP='https://instabeamtv.com/products/outdoor-omni-antenna-2';
 function host(x){try{return new URL(x).hostname.replace(/^www\./,'').toLowerCase()}catch{return''}}
 function summarize(rs){const refs=Array.isArray(rs?.references)?rs.references:[],sources=[...(rs?.sourceCounts||[]),...(rs?.aggregateOnlySources||[])],marketRefs=refs.filter(r=>/(^|\.)(amazon|ebay)\./i.test(host(r.sourceUrl))),amazon=marketRefs.filter(r=>/(^|\.)amazon\./i.test(host(r.sourceUrl))),ebay=marketRefs.filter(r=>/(^|\.)ebay\./i.test(host(r.sourceUrl)));return{totalReferences:refs.length,marketplaceReferences:marketRefs.length,amazonReferences:amazon.length,ebayReferences:ebay.length,referenceHosts:[...new Set(refs.map(r=>host(r.sourceUrl)).filter(Boolean))],sourceHosts:[...new Set(sources.map(s=>host(s.directSourceUrl||s.sourceUrl)).filter(Boolean))],amazonSources:sources.filter(s=>/(^|\.)amazon\./i.test(host(s.directSourceUrl||s.sourceUrl))).map(s=>({url:s.directSourceUrl||s.sourceUrl,asin:s.asin||null,publicReviewCount:s.publicReviewCount??s.reviewCountEstimate??null,individualExtractedCount:s.individualExtractedCount??s.extractedReviewCount??s.reviewCount??0,aggregateOnly:Boolean(s.aggregateOnly)})),ebaySources:sources.filter(s=>/(^|\.)ebay\./i.test(host(s.directSourceUrl||s.sourceUrl))).map(s=>({url:s.directSourceUrl||s.sourceUrl,publicReviewCount:s.publicReviewCount??s.reviewCountEstimate??null,individualExtractedCount:s.individualExtractedCount??s.extractedReviewCount??s.reviewCount??0,aggregateOnly:Boolean(s.aggregateOnly)})),marketplaceIngestion:rs?.marketplaceIngestion||null}}
-async function postJson(url,body,timeout){const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json','x-reference-selftest':'1'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(timeout)}),raw=await r.text();let j;try{j=JSON.parse(raw)}catch{j={error:`Invalid JSON from ${url}: ${raw.slice(0,500)}`}}return{r,j}}
+async function postJson(url,body,timeout){const r=await workerPost(new URL(url).pathname,body,{selftest:true,signal:AbortSignal.timeout(timeout)}),raw=await r.text();let j;try{j=JSON.parse(raw)}catch{j={error:`Invalid JSON from ${url}: ${raw.slice(0,500)}`}}return{r,j}}
 
 export async function GET(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   const started=Date.now(),origin=new URL(req.url).origin;
   try{
     const {r:scanRes,j:scanJson}=await postJson(`${origin}/api/scan`,{url:PDP},90000);

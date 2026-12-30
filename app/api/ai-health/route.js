@@ -1,9 +1,12 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 import{gateway,MODEL,authMode}from'../../../lib/gateway';
 function clean(x){return String(x||'').replace(/\s+/g,' ').trim()}
 function creditError(s){return /AI Gateway 402|positive credit balance|required for all requests|add credits|top-up/i.test(String(s||''))}
 function diagnostics(req){return{authMode:authMode(req),explicitGatewayKeyConfigured:Boolean(process.env.AI_GATEWAY_API_KEY),oidcHeaderPresent:Boolean(req?.headers?.get?.('x-vercel-oidc-token')),oidcEnvConfigured:Boolean(process.env.VERCEL_OIDC_TOKEN),directOpenAIConfigured:Boolean(process.env.OPENAI_API_KEY)}}
 export async function GET(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   const diag=diagnostics(req);
   try{
     const r=await gateway(req,'Reply with exactly OK.',30000);

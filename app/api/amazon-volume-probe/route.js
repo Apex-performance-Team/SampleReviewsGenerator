@@ -1,3 +1,4 @@
+import { requireReviewAccess } from '../../../lib/review-auth.mjs';
 export const runtime='nodejs';
 export const maxDuration=300;
 export const dynamic='force-dynamic';
@@ -5,6 +6,8 @@ import{discoverAmazonVolumeCandidates}from'../../../lib/amazon-volume-discovery-
 import{authMode,directOpenAIToken,hasAIProvider}from'../../../lib/gateway';
 
 export async function GET(req){
+  const denied = requireReviewAccess(req);
+  if (denied) return denied;
   const rs={
     productUrl:'https://instabeamtv.com/products/premium-antenna-1',
     productTitle:'InstaBeam Premium Indoor HDTV Antenna',
