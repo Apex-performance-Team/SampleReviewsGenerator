@@ -33,7 +33,7 @@ const current={phase:'repair',repairRounds:1,policyVersion:policy.PDP_QUALITY_PO
 
 const source=readFileSync(new URL('../app/api/corpus-qa/route.js',import.meta.url),'utf8').replace(/^import[^\n]*\n/gm,'').replace(/^export /gm,'');
 let prompt='',calls=0,modelOutput;
-const dependencies={...policy,MODEL:'mock',Response:{json:(body,options={})=>({body,status:options.status||200})},gateway:async(req,text)=>{prompt=text;calls++;return{text:JSON.stringify(modelOutput)}}};
+const dependencies={requireReviewAccess:()=>null,...policy,MODEL:'mock',Response:{json:(body,options={})=>({body,status:options.status||200})},gateway:async(req,text)=>{prompt=text;calls++;return{text:JSON.stringify(modelOutput)}}};
 const api=new Function(...Object.keys(dependencies),source+'\nreturn {POST};')(...Object.values(dependencies));
 const input={productTitle:'Photo frame',productDescription:'A Wi-Fi photo frame with a 15-second video limit.',reviews:rows};
 modelOutput={overallDiversityScore:12,materialIssues:[],recommendedRepairIds:rows.map(row=>row.id)};

@@ -34,7 +34,7 @@ function harness({flagged=38,alwaysFlag=false,failAssessment=false,canceled=fals
     });
     return{ok:true,json:async()=>({reviews,repairCount:requested.size})};
   };
-  const dependencies={getRun,updateRun,reviewRatingSummary:()=>({distribution:{},actualAverage:3}),syntheticReviewCsv:()=>'',areviewsReviewCsv:()=>'',...helper,...policy,...large,fetch};
+  const dependencies={getRun,updateRun,reviewRatingSummary:()=>({distribution:{},actualAverage:3}),syntheticReviewCsv:()=>'',areviewsReviewCsv:()=>'',...helper,...policy,...large,workerPost:(path,body)=>fetch('https://test.invalid'+path,{method:'POST',body:JSON.stringify(body)})};
   const api=new Function(...Object.keys(dependencies),executable(engineSource)+'\nreturn {advanceRun};')(...Object.values(dependencies));
   return{step:()=>api.advanceRun(row.id,'https://internal-test.invalid'),row:()=>row,calls};
 }
@@ -99,7 +99,7 @@ const fakeResponse={json:(body,options={})=>({status:options.status||200,body})}
 function qaHarness(modelOutput){
   let calls=0,prompt='';
   const gateway=async(req,input)=>{calls++;prompt=input;return{text:JSON.stringify(modelOutput)}};
-  const dependencies={gateway,MODEL:'test-model',Response:fakeResponse,...policy};
+  const dependencies={requireReviewAccess:()=>null,gateway,MODEL:'test-model',Response:fakeResponse,...policy};
   const api=new Function(...Object.keys(dependencies),executable(qaSource)+'\nreturn {POST};')(...Object.values(dependencies));
   return{post:input=>api.POST({json:async()=>input}),calls:()=>calls,prompt:()=>prompt};
 }

@@ -49,7 +49,7 @@ checks.push('A sustained outage stops after a bounded number of requests without
 // Exercise the actual route contract, including the one-theme case. The old
 // endpoint derived a minimum of 12 themes from reviewCount and could not shrink.
 const route=readFileSync(new URL('../app/api/generation-plan/route.js',import.meta.url),'utf8').replace(/^import[^\n]*\n/gm,'').replace(/^export /gm,'');
-function routeHarness(gateway){const dependencies={gateway,MODEL:'test',sanitizeThemes,PDP_REVIEW_LIMIT,...policy};return new Function(...Object.keys(dependencies),route+'\nreturn POST;')(...Object.values(dependencies))}
+function routeHarness(gateway){const dependencies={requireReviewAccess:()=>null,gateway,MODEL:'test',sanitizeThemes,PDP_REVIEW_LIMIT,...policy};return new Function(...Object.keys(dependencies),route+'\nreturn POST;')(...Object.values(dependencies))}
 for(const count of [1,2,4,8]){
   let prompt;
   const post=routeHarness(async(req,text,timeout)=>{prompt=text;assert.equal(timeout,120000);return{text:JSON.stringify({themes:Array.from({length:count},(_,i)=>theme(i))}),provider:'test'}});

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { requireReviewAccess } from '../lib/review-auth.mjs';
 import { createCatalogResumeHandler } from '../lib/resume-catalog-handler.mjs';
 import { resumableChildren, resumeGuidance } from '../lib/catalog-resume.mjs';
 import { catalogStatus } from '../lib/store-review-catalog.mjs';
@@ -66,6 +68,9 @@ assert.equal((await resume()).status, 404);
 
 // Exercise the real generation engine against an isolated fake API/store.
 // It must start at the saved offset and preserve the previous review bodies and plan.
+process.env.VERCEL_ENV = 'preview';
+process.env.VERCEL_URL = 'app.example.test';
+process.env.REVIEW_AUTH_V1 = ['v1', ...[16,32,32].map(n=>randomBytes(n).toString('hex'))].join('.');
 process.env.SUPABASE_URL = 'https://database.example.test';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
 const originalReviews = Array.from({ length: 10 }, (_, index) => ({ id: `r${index}`, rating: 5, body: `Saved fixture ${index}` }));
@@ -77,6 +82,7 @@ globalThis.fetch = async (url, options = {}) => {
     return Response.json([stored]);
   }
   assert.equal(url, 'https://app.example.test/api/generate');
+  assert.equal(requireReviewAccess(new Request(url,options)), null, 'Worker API call must be signed');
   assert.equal(stored.error, null, 'Old billing errors must clear before work resumes');
   assert.equal(stored.completed_at, null);
   const payload = JSON.parse(options.body);

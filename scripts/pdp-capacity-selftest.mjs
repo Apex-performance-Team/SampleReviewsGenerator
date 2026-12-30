@@ -45,7 +45,7 @@ function harness({count=2000,alwaysFlag=false}={}){
     if(!alwaysFlag)for(const id of wanted)pending.delete(id);
     return{ok:true,json:async()=>({reviews:body.reviews.map(review=>wanted.has(review.id)?{...review,title:review.title+' updated',body:uniqueText(review.id,'repair '+calls.length)}:review)})};
   };
-  const dependencies={getRun:async()=>row,updateRun,reviewRatingSummary,syntheticReviewCsv,areviewsReviewCsv,...repair,...policy,...large,fetch};
+  const dependencies={getRun:async()=>row,updateRun,reviewRatingSummary,syntheticReviewCsv,areviewsReviewCsv,...repair,...policy,...large,workerPost:(path,body)=>fetch('https://test.invalid'+path,{method:'POST',body:JSON.stringify(body)})};
   const api=new Function(...Object.keys(dependencies),source+'\nreturn {advanceRun,csvForRun,areviewsCsvForRun};')(...Object.values(dependencies));
   return{step:()=>api.advanceRun(row.id,'https://capacity-test.invalid'),row:()=>row,calls,api,pending,failAssessment:()=>{failNextAssessment=true}};
 }
